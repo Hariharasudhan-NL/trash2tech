@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Waste Facilities</h2>
+<ul>
+  {% for f in facilities %}
+    <li>{{ f.name }} - {{ f.type }} ({{ f.location }})</li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Community Events</h2>
+
+{% if user.role == "admin" %}
+<form method="POST" class="mb-3">
+  <input type="text" name="title" placeholder="Event title" class="form-control mb-2" required>
+  <input type="text" name="location" placeholder="Location" class="form-control mb-2" required>
+  <button class="btn btn-success">Create Event</button>
+</form>
+{% endif %}
+
+<ul class="list-group">
+  {% for e in events %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      {{ e.title }} ({{ e.location }})
+      <a href="{{ url_for('join_event', event_id=e._id) }}" class="btn btn-primary btn-sm">Join</a>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

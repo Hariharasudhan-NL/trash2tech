@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Marketplace</h2>
+<table class="table table-bordered">
+  <tr><th>Item</th><th>Price</th><th>Action</th></tr>
+  {% for i in items %}
+    <tr>
+      <td>{{ i.item_name }}</td>
+      <td>{{ i.price_points }} pts</td>
+      <td><a href="{{ url_for('buy_item', item_id=i._id) }}" class="btn btn-warning btn-sm">Buy</a></td>
+    </tr>
+  {% endfor %}
+</table>
+{% endblock %}

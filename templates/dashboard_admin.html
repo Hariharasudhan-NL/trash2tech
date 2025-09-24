@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Admin Dashboard</h2>
+    <hr>
+
+    <!-- Users Section -->
+    <h4>Users</h4>
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in all_users %}
+            <tr {% if u.get('role') == 'worker' and u.get('is_head') %}class="table-info"{% endif %}>
+                <td>{{ loop.index }}</td>
+                <td>{{ u.name }}
+                    {% if u.get('is_head') %}
+                        <span class="badge bg-info">Head</span>
+                    {% endif %}
+                </td>
+                <td>{{ u.username }}</td>
+                <td>{{ u.role }}</td>
+                <td>
+    {% if u.role == "citizen" %}
+        <!-- Promote citizen to worker -->
+        <a href="{{ url_for('update_role', user_id=u._id, new_role='worker') }}" class="btn btn-sm btn-success">Promote to Worker</a>
+
+    {% elif u.role == "worker" and not u.is_head %}
+        <!-- Demote worker to citizen + Make Head -->
+        <a href="{{ url_for('update_role', user_id=u._id, new_role='citizen') }}" class="btn btn-sm btn-warning">Demote to Citizen</a>
+        <a href="{{ url_for('promote_to_head', user_id=u._id) }}" class="btn btn-sm btn-info">Make Worker Head</a>
+
+    {% elif u.role == "worker" and u.is_head %}
+        <!-- Remove Head (demote to worker) -->
+        <a href="{{ url_for('demote_head', user_id=u._id) }}" class="btn btn-sm btn-danger">Remove Head</a>
+
+    {% elif u.role == "worker_head" %}
+        <!-- If you store head as a separate role instead of is_head -->
+        <a href="{{ url_for('update_role', user_id=u._id, new_role='worker') }}" class="btn btn-sm btn-danger">Remove Head</a>
+    {% endif %}
+</td>
+
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Requests Section -->
+    <h4 class="mt-5">Waste Requests</h4>
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>User</th>
+                <th>Type</th>
+                <th>Details</th>
+                <th>Images</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in all_requests %}
+            <tr {% if r.status == 'completed' %}class="text-decoration-line-through"{% endif %}>
+                <td>{{ loop.index }}</td>
+                <td>{{ r.user_name }}</td>
+                <td>{{ r.type }}</td>
+                <td>
+                    {% if r.type == 'home' %}
+                        {{ r.address }}
+                    {% else %}
+                        {{ r.common_place }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if r.type != 'home' and r.image %}
+                        <img src="{{ url_for('static', filename='uploads/' + r.image) }}" width="80"><br>
+                    {% endif %}
+                    {% if r.submission_image %}
+                        <img src="{{ url_for('static', filename='uploads/' + r.submission_image) }}" width="80"><br>
+                    {% endif %}
+                </td>
+                <td>{{ r.status|capitalize }}</td>
+                <td>
+                    {% if r.status == 'pending' %}
+                        <a href="{{ url_for('update_request', request_id=r._id, action='approve') }}" class="btn btn-sm btn-success">Approve</a>
+                        <a href="{{ url_for('update_request', request_id=r._id, action='reject') }}" class="btn btn-sm btn-danger">Reject</a>
+                    {% elif r.status == 'approved' %}
+                        <a href="{{ url_for('assign_head', request_id=r._id) }}" class="btn btn-sm btn-primary">Assigned to Worker Head</a>
+                    {% elif r.status == 'submitted' %}
+                        <span class="badge bg-warning">Submitted</span>
+                    {% elif r.status == 'completed' %}
+                        <span class="badge bg-success">Completed</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Map for Common Place Requests -->
+    <h4 class="mt-5">Common Place Requests Map</h4>
+    <div id="map" style="height: 500px;"></div>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        var map = L.map('map').setView([20.5937, 78.9629], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
+
+        var common_requests = {{ common_requests_map|tojson }};
+        common_requests.forEach(function(r){
+            if(r.lat && r.lng){
+                var popup = "<b>" + (r.place || "Unknown") + "</b>";
+                if(r.image){
+                    popup += "<br><img src='/static/uploads/" + encodeURIComponent(r.image) + "' width='100'>";
+                }
+                L.marker([r.lat, r.lng]).addTo(map).bindPopup(popup);
+            }
+        });
+    </script>
+</div>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Citizen Dashboard</h2>
+    <hr>
+
+    <!-- Request Buttons -->
+    <div class="mb-3">
+        <button id="btn-home" class="btn btn-success">Collect from Home</button>
+        <button id="btn-common" class="btn btn-primary">Collect from Common Place</button>
+    </div>
+
+    <!-- Home Request Form -->
+    <form id="form-home" method="POST" style="display:none;">
+        <input type="hidden" name="collect_home" value="1">
+        <p>Request home collection will be sent to your registered address: <strong>{{ user.address }}</strong></p>
+        <button type="submit" class="btn btn-success">Submit Home Collection</button>
+    </form>
+
+    <!-- Common Place Request Form -->
+<form id="form-common" method="POST" enctype="multipart/form-data" style="display:none;">
+    <input type="hidden" name="collect_common" value="1">
+    <div class="card p-3 mb-4">
+        <h5>Report Common Place</h5>
+        <input type="text" name="common_place" placeholder="Enter place name" class="form-control mb-2" required>
+        <input type="file" name="image" class="form-control mb-2" accept="image/*" required>
+        
+        <div id="map" style="height: 300px; margin-bottom: 10px;"></div> <!-- Map container -->
+        
+        <div class="row">
+            <div class="col">
+                <input type="text" id="lat" name="lat" placeholder="Latitude" class="form-control" readonly required>
+            </div>
+            <div class="col">
+                <input type="text" id="lng" name="lng" placeholder="Longitude" class="form-control" readonly required>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-2">Submit Common Place Request</button>
+    </div>
+</form>
+
+<!-- Include Leaflet.js -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const btnHome = document.getElementById("btn-home");
+    const btnCommon = document.getElementById("btn-common");
+    const formHome = document.getElementById("form-home");
+    const formCommon = document.getElementById("form-common");
+
+    let map, marker;
+
+    btnHome.addEventListener("click", () => {
+        formHome.style.display = "block";
+        formCommon.style.display = "none";
+    });
+
+    btnCommon.addEventListener("click", () => {
+        formHome.style.display = "none";
+        formCommon.style.display = "block";
+
+        // Initialize map if not already
+        if(!map){
+            map = L.map('map').setView([0, 0], 13); // default
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19
+            }).addTo(map);
+        }
+
+        // Get current location
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+
+                document.getElementById("lat").value = lat;
+                document.getElementById("lng").value = lng;
+
+                // Center map
+                map.setView([lat, lng], 16);
+
+                // Add or move marker
+                if(marker){
+                    marker.setLatLng([lat, lng]);
+                } else {
+                    marker = L.marker([lat, lng]).addTo(map).bindPopup("Your current location").openPopup();
+                }
+            }, function(err){
+                alert("Could not get location: " + err.message);
+            });
+        } else {
+            alert("Geolocation is not supported by your browser.");
+        }
+    });
+});
+</script>
+
+
+    <!-- Request History -->
+    <h4>My Requests</h4>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Details</th>
+                <th>Image</th>
+                <th>Status</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in requests %}
+            <tr>
+                <td>{{ r.type }}</td>
+                <td>{% if r.type == 'home' %}{{ r.address }}{% else %}{{ r.common_place }}{% endif %}</td>
+                <td>
+                    {% if r.image %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ r.image) }}" width="100">
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>{{ r.status }}</td>
+                <td>{{ r.timestamp.strftime("%Y-%m-%d %H:%M") if r.timestamp else '' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Training -->
+    <h4>Training</h4>
+    {% if user.completed %}
+        <p class="text-success">✅ Completed</p>
+    {% else %}
+        <a href="{{ url_for('training_citizen') }}" class="btn btn-info">Start Training</a>
+    {% endif %}
+
+    <!-- Points & Badges -->
+    <h4 class="mt-4">My Points: {{ user.points }}</h4>
+    <h5>Badges:</h5>
+    <ul>
+        {% for badge in user.badges %}
+        <li>{{ badge }}</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<!-- JS to toggle forms and get location -->
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const btnHome = document.getElementById("btn-home");
+    const btnCommon = document.getElementById("btn-common");
+    const formHome = document.getElementById("form-home");
+    const formCommon = document.getElementById("form-common");
+
+    btnHome.addEventListener("click", () => {
+        formHome.style.display = "block";
+        formCommon.style.display = "none";
+    });
+
+    btnCommon.addEventListener("click", () => {
+        formHome.style.display = "none";
+        formCommon.style.display = "block";
+
+        // Auto-fill current location
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                document.getElementById("lat").value = position.coords.latitude;
+                document.getElementById("lng").value = position.coords.longitude;
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

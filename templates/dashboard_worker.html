@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Worker Dashboard</h2>
+    <hr>
+
+    <h4>Assigned Tasks</h4>
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>#</th>
+                    <th>Type</th>
+                    <th>Details</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tasks %}
+                <tr {% if t.status == 'completed' %}class="text-decoration-line-through"{% endif %}>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ t.type|capitalize }}</td>
+                    <td>
+                        {% if t.type == 'home' %}
+                            {{ t.address }}
+                        {% else %}
+                            {{ t.common_place }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if t.status == 'assigned' %}
+                            <span class="badge bg-warning text-dark">Assigned</span>
+                        {% elif t.status == 'submitted' %}
+                            <span class="badge bg-info text-dark">Submitted</span>
+                        {% elif t.status == 'completed' %}
+                            <span class="badge bg-success">Completed ✅</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Unknown</span>
+                        {% endif %} 
+
+                    </td>
+                    <td>
+                        {% if t.status == 'assigned' %}
+                            <form action="{{ url_for('worker_submit', task_id=t._id) }}" method="POST" enctype="multipart/form-data">
+                                <input type="file" name="image" class="form-control form-control-sm mb-1" required>
+                                <button type="submit" class="btn btn-sm btn-primary">Submit Work</button>
+                            </form>
+                        {% elif t.status == 'submitted' %}
+                            {% if t.submission_image %}
+                                <img src="{{ url_for('static', filename='uploads/' + t.submission_image) }}" 
+                                     class="img-thumbnail mb-1" width="100"><br>
+                            {% endif %}
+                            <span class="badge bg-info text-dark">Submitted</span>
+                        {% elif t.status == 'completed' %}
+                            <span class="badge bg-success">Completed ✅</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No tasks assigned yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Worker Head Dashboard</h2>
+    <hr>
+
+    <!-- Approved Requests -->
+    <h4>Approved Requests (Not Yet Assigned)</h4>
+    <div class="table-responsive mb-5">
+        <table class="table table-bordered table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>#</th>
+                    <th>Type</th>
+                    <th>Details</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set approved_requests = requests|selectattr("status", "equalto", "approved")|list %}
+                {% for r in approved_requests %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ r.type|capitalize }}</td>
+                    <td>
+                        {% if r.type == 'home' %}
+                            {{ r.address }}
+                        {% else %}
+                            {{ r.common_place }}
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-primary">Approved</span></td>
+                    <td>
+                        <!-- Assign worker -->
+                        <form method="POST" action="{{ url_for('assign_worker') }}">
+                            <input type="hidden" name="request_id" value="{{ r._id }}">
+                            <select name="worker_id" class="form-select form-select-sm mb-2" required>
+                                <option value="">Select Worker</option>
+                                {% for w in workers %}
+                                <option value="{{ w._id }}">{{ w.username }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">Assign</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No approved requests pending assignment.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Tasks Under You -->
+    <h4>Assigned / Submitted / Completed Tasks</h4>
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>#</th>
+                    <th>Type</th>
+                    <th>Details</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set other_requests = requests|rejectattr("status", "equalto", "approved")|list %}
+                {% for r in other_requests %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ r.type|capitalize }}</td>
+                    <td>
+                        {% if r.status == 'completed' %}<del>{% endif %}
+                        {% if r.type == 'home' %}
+                            {{ r.address }}
+                        {% else %}
+                            {{ r.common_place }}
+                        {% endif %}
+                        {% if r.status == 'completed' %}</del>{% endif %}
+                    </td>
+                    <td>
+                        {% if r.status == 'assigned' %}
+                            <span class="badge bg-warning text-dark">Assigned</span>
+                        {% elif r.status == 'submitted' %}
+                            <span class="badge bg-info text-dark">Submitted</span>
+                        {% elif r.status == 'completed' %}
+                            <span class="badge bg-success">Completed ✅</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if r.status == 'assigned' %}
+                            <span>⏳ Waiting for worker submission</span>
+
+                        {% elif r.status == 'submitted' %}
+                            {% if r.submission_image %}
+                                <img src="{{ url_for('static', filename='uploads/' + r.submission_image) }}" 
+                                     class="img-thumbnail mb-2" width="120"><br>
+                            {% endif %}
+                            <a href="{{ url_for('worker_head_complete', task_id=r._id) }}" 
+                               class="btn btn-sm btn-success">Mark as Done ✅</a>
+
+                        {% elif r.status == 'completed' %}
+                            <span>✅ Completed</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No tasks under you.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

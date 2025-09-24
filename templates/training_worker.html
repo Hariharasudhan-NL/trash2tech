@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="mt-5">Worker Mandatory Training</h1>
+
+<div class="card mt-4 mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Training Modules</h5>
+
+        <h6>Videos:</h6>
+        <ul>
+            <li><a href="https://youtu.be/0ZiD_Lb3Tm0?si=3ms_jGUxfgMe3aqe" target="_blank">Waste Segregation Basics</a></li>
+            <li><a href="https://youtu.be/zy70DAaeFBI?si=FujM_ebyQOZ9pcbN" target="_blank">Composting at Home</a></li>
+            <li><a href="https://youtu.be/6jQ7y_qQYUA?si=2vd8qulan6CBzo6i" target="_blank">Plastic Reuse & Recycling</a></li>
+        </ul>
+
+        <div class="ratio ratio-16x9 mb-3">
+            <iframe src="https://www.youtube.com/embed/K6ppCC3lboU?si=jXfGqpwSG6hjwyIS" title="Waste Segregation" allowfullscreen></iframe>
+        </div>
+
+        <h6>Quiz:</h6>
+        <form method="POST" class="mb-3">
+            <div class="mb-2">
+                <label>1. How should hazardous waste be disposed?</label>
+                <select class="form-select" name="q1" required>
+                    <option value="">Select</option>
+                    <option value="special_bin">Special hazardous waste bin</option>
+                    <option value="normal_bin">Normal bin</option>
+                    <option value="open_area">Open dumping</option>
+                    <option value="burn">Burn it</option>
+                </select>
+            </div>
+
+            <div class="mb-2">
+                <label>2. How to handle recyclable plastic?</label>
+                <select class="form-select" name="q2" required>
+                    <option value="">Select</option>
+                    <option value="recycle_bin">Place in recycle bin</option>
+                    <option value="wet_waste">Place in wet waste</option>
+                    <option value="burn">Burn it</option>
+                    <option value="compost">Compost it</option>
+                </select>
+            </div>
+
+            <div class="mb-2">
+                <label>3. What is the correct way to collect household waste?</label>
+                <select class="form-select" name="q3" required>
+                    <option value="">Select</option>
+                    <option value="segregated">Segregate before collection</option>
+                    <option value="mix">Collect mixed waste</option>
+                    <option value="ignore">Ignore recyclables</option>
+                    <option value="burn">Burn immediately</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Submit Quiz & Complete Training</button>
+        </form>
+    </div>
+</div>
+
+<div class="mb-4">
+    <h5>Training Status:</h5>
+    {% if completed %}
+        <div class="progress">
+            <div class="progress-bar bg-success" role="progressbar" style="width: 100%;">Completed</div>
+        </div>
+        <a href="{{ url_for('dashboard_worker') }}" class="btn btn-info mt-3 ms-2">Go to Dashboard</a>
+    {% else %}
+        <div class="progress">
+            <div class="progress-bar bg-warning" role="progressbar" style="width: 50%;">In Progress</div>
+        </div>
+    {% endif %}
+</div>
+
+<a href="{{ url_for('delete_user') }}" class="btn btn-danger mt-3">Delete My Account</a>
+<a href="{{ url_for('logout') }}" class="btn btn-secondary mt-3 ms-2">Logout</a>
+{% endblock %}
